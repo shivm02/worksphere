@@ -1,0 +1,10 @@
+{
+  "name": "worksphere-api", "version": "1.0.0", "private": true, "type": "module",
+  "scripts": {
+    "dev": "tsx watch src/server.ts", "start": "tsx src/server.ts",
+    "migrate": "tsx src/db/migrate.ts", "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {"bcryptjs":"^3.0.2","cors":"^2.8.5","express":"^5.1.0","helmet":"^8.1.0","jsonwebtoken":"^9.0.2","pg":"^8.16.0","pino":"^9.7.0","uuid":"^11.1.0","zod":"^3.25.0","tsx":"^4.20.0"},
+  "devDependencies": {"@types/cors":"*","@types/express":"*","@types/jsonwebtoken":"*","@types/node":"*","@types/pg":"*","@types/supertest":"*","supertest":"*","typescript":"*","vitest":"*"}
+}

@@ -1,0 +1,4 @@
+{"task_id":"t1","project_id":"p1","event":"created","ts":"2026-11-01T09:00:00Z","assignee_id":"u1","due_date":"2026-11-10"}
+{"task_id":"t1","event":"completed","ts":"2026-11-03T09:00:00Z"}
+{"task_id":"t2","project_id":"p1","event":"created","ts":"2026-11-02T09:00:00Z","assignee_id":"u2","due_date":"2026-11-05"}
+{"task_id":"bad","event":"created","ts":"not-a-date"}

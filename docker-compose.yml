@@ -1,0 +1,43 @@
+# Only the web container is published. DB, Redis, API and analytics live on an internal network.
+services:
+  db:
+    image: postgres:16-alpine
+    environment: { POSTGRES_USER: worksphere, POSTGRES_PASSWORD: "${POSTGRES_PASSWORD:?set in .env}", POSTGRES_DB: worksphere }
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck: { test: ["CMD-SHELL","pg_isready -U worksphere"], interval: 5s, retries: 10 }
+    networks: [internal]
+  redis:
+    image: redis:7-alpine
+    volumes: [redisdata:/data]
+    healthcheck: { test: ["CMD","redis-cli","ping"], interval: 5s, retries: 10 }
+    networks: [internal]
+  api:
+    build: ./api
+    environment:
+      DATABASE_URL: postgres://worksphere:${POSTGRES_PASSWORD}@db:5432/worksphere
+      JWT_SECRET: ${JWT_SECRET:?set in .env}
+      SERVICE_TOKEN: ${SERVICE_TOKEN}
+      NODE_ENV: production
+      RUN_WORKER: "false"
+    depends_on: { db: { condition: service_healthy } }
+    networks: [internal]
+  worker:
+    build: ./api
+    command: ["npx","tsx","src/worker-main.ts"]
+    environment:
+      DATABASE_URL: postgres://worksphere:${POSTGRES_PASSWORD}@db:5432/worksphere
+      JWT_SECRET: ${JWT_SECRET}
+      NODE_ENV: production
+    depends_on: { api: { condition: service_started } }
+    networks: [internal]
+  analytics:
+    build: ./analytics
+    environment: { SERVICE_TOKEN: "${SERVICE_TOKEN:?set in .env}" }
+    networks: [internal]
+  web:
+    build: { context: ./web, args: { API_URL: "http://api:4000" } }
+    ports: ["3000:3000"]
+    depends_on: [api]
+    networks: [internal, public]
+volumes: { pgdata: {}, redisdata: {} }
+networks: { internal: { internal: true }, public: {} }

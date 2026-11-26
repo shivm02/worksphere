@@ -1,0 +1,5 @@
+@import "tailwindcss";
+:root { --ink:#1b2430; --paper:#f7f8fa; --line:#d9dee5; --accent:#0b6e6e; --warn:#b4531a; }
+body { background: var(--paper); color: var(--ink); font-family: ui-sans-serif, system-ui, sans-serif; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }

@@ -1,0 +1,58 @@
+name: ci
+on: { push: { branches: [main] }, pull_request: {} }
+jobs:
+  api:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env: { POSTGRES_HOST_AUTH_METHOD: trust }
+        ports: ["5432:5432"]
+        options: --health-cmd "pg_isready" --health-interval 5s --health-retries 10
+    defaults: { run: { working-directory: api } }
+    env: { TEST_DATABASE_URL: "postgres://postgres@localhost:5432/worksphere_test" }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: api/package-lock.json }
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm audit --audit-level=high
+  analytics:
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: analytics } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install -r requirements.txt -r requirements-dev.txt
+      - run: python -m pytest -q
+  web:
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: web } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: web/package-lock.json }
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+  images:
+    needs: [api, analytics, web]
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions: { contents: read, packages: write }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/login-action@v3
+        with: { registry: ghcr.io, username: "${{ github.actor }}", password: "${{ secrets.GITHUB_TOKEN }}" }
+      - uses: docker/build-push-action@v6
+        with: { context: ./api, push: true, tags: "ghcr.io/${{ github.repository }}/api:${{ github.sha }}" }
+      - uses: docker/build-push-action@v6
+        with: { context: ./analytics, push: true, tags: "ghcr.io/${{ github.repository }}/analytics:${{ github.sha }}" }
+      - uses: docker/build-push-action@v6
+        with: { context: ./web, push: true, tags: "ghcr.io/${{ github.repository }}/web:${{ github.sha }}" }
+  # deploy-staging / deploy-production (environment: production with required reviewers) are intentionally NOT
+  # implemented: they need your real host + secrets. See docs/STATUS.md.
